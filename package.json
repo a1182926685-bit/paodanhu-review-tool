@@ -1,0 +1,14 @@
+{
+  "name": "paodanhu-review-tool",
+  "version": "2.0.0",
+  "description": "炮弹虎体育 · 课后点评生成工具",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "author": "炮弹虎体育",
+  "license": "MIT",
+  "dependencies": {
+    "express": "^4.22.2"
+  }
+}

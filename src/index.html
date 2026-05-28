@@ -1,0 +1,646 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>炮弹虎体育 · 课后点评工具</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    background: #f5f5f5; color: #333; min-height: 100vh;
+  }
+  .header {
+    background: linear-gradient(135deg, #c41e3a, #a01830);
+    color: #fff; padding: 16px 32px;
+    display: flex; align-items: center; gap: 16px;
+    box-shadow: 0 2px 8px rgba(0,0,0,.15); user-select: none;
+  }
+  .header .logo-placeholder {
+    width: 44px; height: 44px; border-radius: 8px;
+    background: rgba(255,255,255,.2);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 22px; flex-shrink: 0;
+  }
+  .header .logo-img { height: 40px; border-radius: 6px; }
+  .header h1 { font-size: 20px; font-weight: 700; letter-spacing: .5px; }
+  .header .subtitle { font-size: 13px; opacity: .8; margin-top: 2px; }
+  .tab-bar {
+    display: flex; background: #fff; border-bottom: 1px solid #e0e0e0;
+    padding: 0 24px; position: sticky; top: 0; z-index: 10;
+  }
+  .tab-btn {
+    padding: 14px 28px; border: none; background: none;
+    font-size: 15px; font-weight: 600; color: #888; cursor: pointer;
+    border-bottom: 3px solid transparent; transition: all .2s;
+    display: flex; align-items: center; gap: 6px;
+  }
+  .tab-btn:hover { color: #c41e3a; background: rgba(196,30,58,.05); }
+  .tab-btn.active { color: #c41e3a; border-bottom-color: #c41e3a; }
+  .tab-content { display: none; }
+  .tab-content.active { display: block; }
+  .container { max-width: 1100px; margin: 0 auto; padding: 24px; }
+  .card {
+    background: #fff; border-radius: 10px; box-shadow: 0 1px 4px rgba(0,0,0,.08);
+    padding: 24px; margin-bottom: 20px;
+  }
+  .card-title {
+    font-size: 16px; font-weight: 700; margin-bottom: 14px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .card-title .badge {
+    font-size: 11px; padding: 2px 10px; border-radius: 10px;
+    background: #c41e3a; color: #fff; font-weight: 500;
+  }
+  label { display: block; font-size: 14px; font-weight: 600; margin-bottom: 6px; color: #555; }
+  textarea, input[type="text"], input[type="password"] {
+    width: 100%; padding: 10px 14px; border: 1px solid #d0d0d0; border-radius: 8px;
+    font-size: 14px; font-family: inherit; transition: border-color .2s; outline: none;
+  }
+  textarea:focus, input:focus { border-color: #c41e3a; box-shadow: 0 0 0 3px rgba(196,30,58,.12); }
+  textarea { resize: vertical; min-height: 60px; }
+  textarea.keywords-input { min-height: 60px; }
+  textarea.training-input { min-height: 80px; }
+  .btn {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 10px 24px; border: none; border-radius: 8px;
+    font-size: 14px; font-weight: 600; cursor: pointer;
+    transition: all .2s; user-select: none;
+  }
+  .btn:disabled { opacity: .5; cursor: not-allowed; }
+  .btn-primary { background: #c41e3a; color: #fff; }
+  .btn-primary:hover:not(:disabled) { background: #a01830; }
+  .btn-secondary { background: #f0f0f0; color: #333; }
+  .btn-secondary:hover:not(:disabled) { background: #e0e0e0; }
+  .btn-success { background: #16a34a; color: #fff; }
+  .btn-success:hover:not(:disabled) { background: #15803d; }
+  .btn-danger { background: #dc2626; color: #fff; }
+  .btn-danger:hover:not(:disabled) { background: #b91c1c; }
+  .btn-sm { padding: 6px 14px; font-size: 13px; }
+  .btn-xs { padding: 4px 10px; font-size: 12px; border-radius: 6px; }
+  .actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 14px; }
+  .output-panel {
+    background: #fafafa; border: 1px solid #e8e8e8; border-radius: 8px;
+    padding: 16px; min-height: 120px; white-space: pre-wrap; word-break: break-word;
+    font-size: 14px; line-height: 1.8; color: #333;
+  }
+  .output-panel:empty::before {
+    content: 'AI 生成的内容将在这里展示...'; color: #bbb;
+  }
+  .output-panel.loading { opacity: .5; }
+  .output-panel .error { color: #dc2626; }
+  .js-layout { display: flex; gap: 20px; }
+  .js-sidebar { width: 260px; flex-shrink: 0; }
+  .js-main { flex: 1; min-width: 0; }
+  .student-list {
+    list-style: none; max-height: 400px; overflow-y: auto;
+    border: 1px solid #e8e8e8; border-radius: 8px;
+  }
+  .student-list li {
+    padding: 10px 16px; cursor: pointer; font-size: 14px;
+    border-bottom: 1px solid #f0f0f0; transition: background .15s;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .student-list li:last-child { border-bottom: none; }
+  .student-list li:hover { background: #faf0f0; }
+  .student-list li.active { background: #fce8ea; color: #c41e3a; font-weight: 600; }
+  .student-list li .done-mark { color: #16a34a; font-size: 14px; margin-left: auto; }
+  .student-count { font-size: 13px; color: #888; margin-bottom: 8px; }
+  .search-box { margin-bottom: 10px; position: relative; }
+  .search-box input { padding-left: 34px; }
+  .search-box .search-icon {
+    position: absolute; left: 12px; top: 50%; transform: translateY(-50%);
+    color: #aaa; font-size: 15px; pointer-events: none;
+  }
+  .setting-section + .setting-section { margin-top: 24px; padding-top: 24px; border-top: 1px solid #e8e8e8; }
+  .inline-form { display: flex; gap: 10px; margin-bottom: 12px; }
+  .inline-form input { flex: 1; }
+  .template-item, .student-item {
+    display: flex; align-items: flex-start; gap: 10px;
+    padding: 10px 14px; background: #fafafa; border-radius: 8px;
+    margin-bottom: 6px; font-size: 14px; line-height: 1.6;
+  }
+  .template-item .content, .student-item .name { flex: 1; }
+  .empty-hint { color: #bbb; font-size: 14px; text-align: center; padding: 24px; }
+  .batch-keywords-area { margin-top: 10px; }
+  .batch-keywords-area textarea { min-height: 100px; font-size: 13px; }
+  .toast {
+    position: fixed; bottom: 32px; left: 50%; transform: translateX(-50%);
+    background: #333; color: #fff; padding: 12px 28px; border-radius: 8px;
+    font-size: 14px; box-shadow: 0 4px 16px rgba(0,0,0,.2);
+    opacity: 0; transition: opacity .3s; pointer-events: none; z-index: 999;
+  }
+  .toast.show { opacity: 1; }
+  @media (max-width: 720px) {
+    .js-layout { flex-direction: column; }
+    .js-sidebar { width: 100%; }
+    .header { padding: 12px 16px; }
+    .header h1 { font-size: 17px; }
+    .tab-btn { padding: 12px 16px; font-size: 14px; }
+    .container { padding: 16px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="logo-placeholder" id="logoContainer">🏀</div>
+  <div>
+    <h1>⚡ 炮弹虎体育 · 课后点评工具</h1>
+    <div class="subtitle">AI 智能生成 · 一键复制</div>
+  </div>
+</div>
+
+<div class="tab-bar">
+  <button class="tab-btn active" data-tab="jj">📋 晋级班</button>
+  <button class="tab-btn" data-tab="js">🏀 竞赛班</button>
+  <button class="tab-btn" data-tab="settings">⚙ 设置</button>
+</div>
+
+<div class="container">
+
+  <!-- ═══ 晋级班 ═══ -->
+  <div class="tab-content active" id="tab-jj">
+    <div class="card">
+      <div class="card-title">📋 晋级班课后点评 <span class="badge">统一点评 · 发家长群</span></div>
+      <label for="jjKeywords">训练关键词（如：运球突破、传切配合、防守滑步）</label>
+      <textarea id="jjKeywords" class="keywords-input" placeholder="请输入今天的训练关键词，多个关键词用中文逗号或空格分隔"></textarea>
+      <div class="actions">
+        <button class="btn btn-primary" id="jjGenerate">✨ 生成点评</button>
+        <button class="btn btn-secondary" id="jjCopy" disabled>📋 复制</button>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">📝 生成预览</div>
+      <div class="output-panel" id="jjOutput"></div>
+    </div>
+  </div>
+
+  <!-- ═══ 竞赛班 ═══ -->
+  <div class="tab-content" id="tab-js">
+    <div class="card">
+      <div class="card-title">🏀 竞赛班课后反馈 <span class="badge">统一训练 + 一对一反馈</span></div>
+      <label for="jsTraining">本节课训练内容</label>
+      <textarea id="jsTraining" class="training-input" placeholder="请输入今天的训练内容，如：全场快攻、挡拆战术、防守轮转"></textarea>
+
+      <div class="js-layout" style="margin-top:16px">
+        <div class="js-sidebar">
+          <div class="card-title" style="margin-bottom:6px">👥 学员列表</div>
+          <div class="search-box">
+            <span class="search-icon">🔍</span>
+            <input type="text" id="jsStudentSearch" placeholder="搜索学员...">
+          </div>
+          <div class="student-count" id="jsStudentCount">0 名学员</div>
+          <ul class="student-list" id="jsStudentList"></ul>
+        </div>
+
+        <div class="js-main">
+          <div id="jsIndividualArea">
+            <div class="card-title" style="margin-bottom:6px">
+              <span id="jsSelectedName">选择一名学员</span>
+              <span id="jsNav" style="margin-left:auto;font-size:13px;font-weight:400;display:none">
+                <button class="btn btn-sm btn-secondary" id="jsPrev">← 上一个</button>
+                <button class="btn btn-sm btn-secondary" id="jsNext" style="margin-left:6px">下一个 →</button>
+              </span>
+            </div>
+            <label for="jsKeywords">该学员训练表现关键词</label>
+            <textarea id="jsKeywords" class="keywords-input" placeholder="如：运球进步明显、防守积极、投篮需加强" disabled></textarea>
+            <div class="actions">
+              <button class="btn btn-primary" id="jsGenerateOne" disabled>✨ 生成反馈</button>
+              <button class="btn btn-secondary" id="jsCopyOne" disabled>📋 复制</button>
+            </div>
+            <div class="output-panel" id="jsOneOutput" style="margin-top:12px"></div>
+          </div>
+
+          <div id="jsNoStudents" style="display:none">
+            <div class="empty-hint">👆 请先在【设置】中添加学员名单</div>
+          </div>
+        </div>
+      </div>
+
+      <div style="margin-top:16px;padding-top:16px;border-top:1px solid #eee">
+        <div class="batch-keywords-area">
+          <label for="jsBatchKeywords">批量填写学员关键词（每行一个，格式：学员姓名, 关键词描述）</label>
+          <textarea id="jsBatchKeywords" class="keywords-input" placeholder="例：
+张三, 运球突破进步大、投篮命中率提升
+李四, 防守积极、篮板意识好、传球需加强
+王五, 速度快、突破犀利、团队配合意识好"></textarea>
+        </div>
+        <div class="actions">
+          <button class="btn btn-success" id="jsGenerateAll">✨ 一键生成全部反馈</button>
+          <button class="btn btn-secondary" id="jsCopyAll" disabled>📋 复制全部</button>
+          <button class="btn btn-secondary" id="jsBatchApply" style="margin-left:4px">📥 应用到学员关键词</button>
+        </div>
+        <div class="output-panel" id="jsAllOutput" style="margin-top:12px"></div>
+      </div>
+    </div>
+
+    <!-- ═══ 班级总结 ═══ -->
+    <div class="card">
+      <div class="card-title">📢 班级总结 <span class="badge">统一点评 · 发家长群</span></div>
+      <label for="jsSummaryKeywords">训练总结关键词（如：整体表现、训练重点、学员进步）</label>
+      <textarea id="jsSummaryKeywords" class="keywords-input" placeholder="请输入竞赛班今天的整体表现关键词，用于生成班级统一点评"></textarea>
+      <div class="actions">
+        <button class="btn btn-primary" id="jsSummaryGenerate">✨ 生成总结</button>
+        <button class="btn btn-secondary" id="jsSummaryCopy" disabled>📋 复制</button>
+      </div>
+      <div class="output-panel" id="jsSummaryOutput" style="margin-top:12px"></div>
+    </div>
+  </div>
+
+  <!-- ═══ 设置 ═══ -->
+  <div class="tab-content" id="tab-settings">
+    <div class="card">
+      <div class="card-title">⚙ 基本设置</div>
+      <div class="setting-section">
+        <label for="settingsProvider">AI 模型</label>
+        <select id="settingsProvider" style="width:100%;padding:10px 14px;border:1px solid #d0d0d0;border-radius:8px;font-size:14px;outline:none;margin-bottom:12px">
+          <option value="claude">Claude (Anthropic)</option>
+          <option value="deepseek">DeepSeek</option>
+        </select>
+        <label for="settingsApiKey">API 密钥</label>
+        <div class="inline-form">
+          <input type="password" id="settingsApiKey" placeholder="sk-ant-... 或 sk-...">
+          <button class="btn btn-primary btn-sm" id="settingsSaveKey">💾 保存</button>
+        </div>
+        <p style="font-size:12px;color:#999;margin-top:4px">密钥仅保存在本地，不会上传</p>
+      </div>
+
+      <div class="setting-section">
+        <div class="card-title" style="margin-bottom:10px">👥 学员管理 <span class="badge">竞赛班</span></div>
+        <div class="inline-form">
+          <input type="text" id="settingsStudentName" placeholder="输入学员姓名">
+          <button class="btn btn-primary btn-sm" id="settingsAddStudent">➕ 添加</button>
+        </div>
+        <div class="inline-form">
+          <input type="text" id="settingsBatchStudents" placeholder="批量添加，用中文逗号或空格分隔">
+          <button class="btn btn-secondary btn-sm" id="settingsBatchAdd">📥 批量添加</button>
+        </div>
+        <div id="settingsStudentList"></div>
+      </div>
+
+      <div class="setting-section">
+        <div class="card-title" style="margin-bottom:10px">📝 范文管理 <span class="badge">AI 学习风格</span></div>
+        <p style="font-size:13px;color:#888;margin-bottom:10px">提供你之前写的优秀点评作为范文，AI 会学习你的语气和风格。</p>
+        <div class="inline-form">
+          <input type="text" id="settingsTemplateContent" placeholder="输入范文内容（一段完整点评）">
+          <button class="btn btn-primary btn-sm" id="settingsAddTemplate">➕ 添加</button>
+        </div>
+        <div id="settingsTemplateList"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ═══════════════════════════════════════
+// 炮弹虎体育 · 课后点评工具 — 前端逻辑
+// ═══════════════════════════════════════
+
+const $ = id => document.getElementById(id);
+
+function toast(msg, duration = 2000) {
+  const el = $('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(el._timer);
+  el._timer = setTimeout(() => el.classList.remove('show'), duration);
+}
+
+async function api(path, opts = {}) {
+  const res = await fetch('/api' + path, {
+    headers: { 'Content-Type': 'application/json' },
+    ...opts,
+    body: opts.body ? JSON.stringify(opts.body) : undefined,
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || `请求失败 (${res.status})`);
+  return data;
+}
+
+// ─── Tabs ───
+document.querySelectorAll('.tab-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+    btn.classList.add('active');
+    $('tab-' + btn.dataset.tab).classList.add('active');
+  });
+});
+
+// ═══════════════════════════════════════
+// 晋级班
+// ═══════════════════════════════════════
+let jjResult = '';
+
+$('jjGenerate').addEventListener('click', async () => {
+  const keywords = $('jjKeywords').value.trim();
+  if (!keywords) return toast('请输入训练关键词');
+  const btn = $('jjGenerate');
+  btn.disabled = true; btn.textContent = '⏳ 生成中...';
+  const output = $('jjOutput'); output.textContent = ''; output.classList.add('loading');
+  try {
+    const data = await api('/generate/jj', { method: 'POST', body: { keywords } });
+    jjResult = data.text;
+    output.textContent = data.text;
+    output.classList.remove('loading');
+    $('jjCopy').disabled = false;
+    toast('✅ 点评生成成功');
+  } catch (e) {
+    output.innerHTML = '<span class="error">❌ ' + e.message + '</span>';
+    output.classList.remove('loading');
+  }
+  btn.disabled = false; btn.textContent = '✨ 生成点评';
+});
+
+$('jjCopy').addEventListener('click', () => {
+  if (!jjResult) return;
+  navigator.clipboard.writeText(jjResult).then(() => toast('✅ 已复制到剪贴板'));
+});
+
+// ═══════════════════════════════════════
+// 竞赛班
+// ═══════════════════════════════════════
+let students = [];
+let selectedIdx = -1;
+let studentKeywords = {};
+let studentFeedbacks = {};
+let allResult = '';
+
+async function loadStudents() {
+  try {
+    students = await api('/students');
+  } catch (_) { students = []; }
+  renderStudentList();
+}
+
+function renderStudentList() {
+  const search = $('jsStudentSearch').value.trim().toLowerCase();
+  const list = $('jsStudentList');
+  const filtered = students.filter(s => s.name.toLowerCase().includes(search));
+  $('jsStudentCount').textContent = students.length + ' 名学员';
+
+  if (students.length === 0) {
+    list.innerHTML = '';
+    $('jsNoStudents').style.display = 'block';
+    $('jsIndividualArea').style.display = 'none';
+    return;
+  }
+  $('jsNoStudents').style.display = 'none';
+  $('jsIndividualArea').style.display = 'block';
+
+  list.innerHTML = filtered.map(s => {
+    const realIdx = students.indexOf(s);
+    const hasFb = studentFeedbacks[s.id];
+    return '<li data-index="' + realIdx + '" class="' + (realIdx === selectedIdx ? 'active' : '') + '">🏃 ' + s.name + (hasFb ? '<span class="done-mark">✅</span>' : '') + '</li>';
+  }).join('');
+
+  list.querySelectorAll('li').forEach(li => {
+    li.addEventListener('click', () => selectStudent(parseInt(li.dataset.index)));
+  });
+}
+
+function selectStudent(idx) {
+  if (idx < 0 || idx >= students.length) return;
+  selectedIdx = idx;
+  const s = students[idx];
+  $('jsSelectedName').textContent = '🏃 ' + s.name;
+  $('jsKeywords').disabled = false;
+  $('jsKeywords').value = studentKeywords[s.id] || '';
+  $('jsGenerateOne').disabled = false;
+  $('jsOneOutput').textContent = studentFeedbacks[s.id] || '';
+  $('jsCopyOne').disabled = !studentFeedbacks[s.id];
+  $('jsNav').style.display = students.length > 1 ? '' : 'none';
+  renderStudentList();
+}
+
+$('jsStudentSearch').addEventListener('input', renderStudentList);
+
+$('jsPrev').addEventListener('click', () => {
+  if (selectedIdx > 0) selectStudent(selectedIdx - 1);
+});
+$('jsNext').addEventListener('click', () => {
+  if (selectedIdx < students.length - 1) selectStudent(selectedIdx + 1);
+});
+
+$('jsKeywords').addEventListener('input', () => {
+  if (selectedIdx >= 0) {
+    studentKeywords[students[selectedIdx].id] = $('jsKeywords').value;
+    renderStudentList();
+  }
+});
+
+$('jsGenerateOne').addEventListener('click', async () => {
+  const training = $('jsTraining').value.trim();
+  const s = students[selectedIdx];
+  if (!training) return toast('请输入训练内容');
+  const keywords = $('jsKeywords').value.trim();
+  if (!keywords) return toast('请输入该学员的表现关键词');
+  const btn = $('jsGenerateOne');
+  btn.disabled = true; btn.textContent = '⏳ 生成中...';
+  const output = $('jsOneOutput'); output.textContent = ''; output.classList.add('loading');
+  try {
+    const data = await api('/generate/js-one', { method: 'POST', body: { training, studentName: s.name, keywords } });
+    studentFeedbacks[s.id] = data.text;
+    output.textContent = data.text;
+    output.classList.remove('loading');
+    $('jsCopyOne').disabled = false;
+    renderStudentList();
+    toast('✅ 反馈生成成功');
+  } catch (e) {
+    output.innerHTML = '<span class="error">❌ ' + e.message + '</span>';
+    output.classList.remove('loading');
+  }
+  btn.disabled = false; btn.textContent = '✨ 生成反馈';
+});
+
+$('jsCopyOne').addEventListener('click', () => {
+  if (selectedIdx < 0) return;
+  const text = studentFeedbacks[students[selectedIdx].id];
+  if (text) navigator.clipboard.writeText(text).then(() => toast('✅ 已复制'));
+});
+
+$('jsBatchApply').addEventListener('click', () => {
+  const text = $('jsBatchKeywords').value.trim();
+  if (!text) return toast('请先在批量输入框中填写关键词');
+  const lines = text.split('\n').filter(l => l.trim());
+  let applied = 0;
+  for (const line of lines) {
+    const m = line.match(/^(.+?)[,，]\s*(.+)$/);
+    if (!m) continue;
+    const name = m[1].trim();
+    const kw = m[2].trim();
+    const s = students.find(st => st.name === name);
+    if (s) { studentKeywords[s.id] = kw; applied++; }
+  }
+  if (selectedIdx >= 0) {
+    $('jsKeywords').value = studentKeywords[students[selectedIdx].id] || '';
+  }
+  renderStudentList();
+  toast('✅ 已应用 ' + applied + ' 名学员的关键词');
+});
+
+$('jsGenerateAll').addEventListener('click', async () => {
+  const training = $('jsTraining').value.trim();
+  if (!training) return toast('请输入训练内容');
+  if (students.length === 0) return toast('请先在设置中添加学员');
+  if (selectedIdx >= 0) {
+    studentKeywords[students[selectedIdx].id] = $('jsKeywords').value;
+  }
+  const feedbacks = students.filter(s => studentKeywords[s.id] && studentKeywords[s.id].trim()).map(s => ({ name: s.name, keywords: studentKeywords[s.id].trim() }));
+  if (feedbacks.length === 0) return toast('请至少为一名学员填写关键词');
+  const btn = $('jsGenerateAll');
+  btn.disabled = true; btn.textContent = '⏳ 生成中...';
+  const output = $('jsAllOutput'); output.textContent = ''; output.classList.add('loading');
+  try {
+    const data = await api('/generate/js-all', { method: 'POST', body: { training, feedbacks } });
+    allResult = data.text;
+    output.textContent = data.text;
+    output.classList.remove('loading');
+    $('jsCopyAll').disabled = false;
+    toast('✅ 全部反馈生成成功');
+  } catch (e) {
+    output.innerHTML = '<span class="error">❌ ' + e.message + '</span>';
+    output.classList.remove('loading');
+  }
+  btn.disabled = false; btn.textContent = '✨ 一键生成全部反馈';
+});
+
+$('jsCopyAll').addEventListener('click', () => {
+  if (allResult) navigator.clipboard.writeText(allResult).then(() => toast('✅ 已复制到剪贴板'));
+});
+
+// ═══════════════════════════════════════
+// 竞赛班 — 班级总结
+// ═══════════════════════════════════════
+let jsSummaryResult = '';
+
+$('jsSummaryGenerate').addEventListener('click', async () => {
+  const keywords = $('jsSummaryKeywords').value.trim();
+  if (!keywords) return toast('请输入总结关键词');
+  const btn = $('jsSummaryGenerate');
+  btn.disabled = true; btn.textContent = '⏳ 生成中...';
+  const output = $('jsSummaryOutput'); output.textContent = ''; output.classList.add('loading');
+  try {
+    const data = await api('/generate/js-summary', { method: 'POST', body: { keywords } });
+    jsSummaryResult = data.text;
+    output.textContent = data.text;
+    output.classList.remove('loading');
+    $('jsSummaryCopy').disabled = false;
+    toast('✅ 总结生成成功');
+  } catch (e) {
+    output.innerHTML = '<span class="error">❌ ' + e.message + '</span>';
+    output.classList.remove('loading');
+  }
+  btn.disabled = false; btn.textContent = '✨ 生成总结';
+});
+
+$('jsSummaryCopy').addEventListener('click', () => {
+  if (jsSummaryResult) navigator.clipboard.writeText(jsSummaryResult).then(() => toast('✅ 已复制到剪贴板'));
+});
+
+// ═══════════════════════════════════════
+// 设置
+// ═══════════════════════════════════════
+async function loadSettings() {
+  try {
+    const settings = await api('/settings');
+    if (settings.apiKey) $('settingsApiKey').value = settings.apiKey;
+    if (settings.provider) $('settingsProvider').value = settings.provider;
+  } catch (_) {}
+  loadSettingStudents();
+  loadSettingTemplates();
+}
+
+$('settingsSaveKey').addEventListener('click', async () => {
+  const key = $('settingsApiKey').value.trim();
+  const provider = $('settingsProvider').value;
+  if (!key) return toast('请输入 API 密钥');
+  try {
+    await api('/settings', { method: 'POST', body: { apiKey: key, provider } });
+    toast('✅ 设置已保存');
+  } catch (e) {
+    toast('❌ 保存失败: ' + e.message);
+  }
+});
+
+async function loadSettingStudents() {
+  try {
+    const sts = await api('/students');
+    const list = $('settingsStudentList');
+    if (sts.length === 0) { list.innerHTML = '<div class="empty-hint">暂无学员，请添加</div>'; return; }
+    list.innerHTML = sts.map(s => '<div class="student-item"><span class="name">🏃 ' + s.name + '</span><button class="btn btn-danger btn-xs del-student" data-id="' + s.id + '">删除</button></div>').join('');
+    list.querySelectorAll('.del-student').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        await api('/students/' + btn.dataset.id, { method: 'DELETE' });
+        loadSettingStudents();
+        loadStudents();
+      });
+    });
+  } catch (_) {}
+}
+
+$('settingsAddStudent').addEventListener('click', async () => {
+  const name = $('settingsStudentName').value.trim();
+  if (!name) return toast('请输入学员姓名');
+  try {
+    await api('/students', { method: 'POST', body: { name } });
+    $('settingsStudentName').value = '';
+    loadSettingStudents();
+    loadStudents();
+    toast('✅ 已添加');
+  } catch (e) { toast('❌ 添加失败: ' + e.message); }
+});
+
+$('settingsBatchAdd').addEventListener('click', async () => {
+  const text = $('settingsBatchStudents').value.trim();
+  if (!text) return toast('请输入学员姓名');
+  const names = text.split(/[,，\s]+/).filter(n => n);
+  if (names.length === 0) return toast('未识别到有效姓名');
+  try {
+    await api('/students', { method: 'POST', body: { names } });
+    $('settingsBatchStudents').value = '';
+    loadSettingStudents();
+    loadStudents();
+    toast('✅ 已添加 ' + names.length + ' 名学员');
+  } catch (e) { toast('❌ 添加失败: ' + e.message); }
+});
+
+async function loadSettingTemplates() {
+  try {
+    const tpls = await api('/templates');
+    const list = $('settingsTemplateList');
+    if (tpls.length === 0) { list.innerHTML = '<div class="empty-hint">暂无范文，请添加</div>'; return; }
+    list.innerHTML = tpls.map(t => '<div class="template-item"><span class="content">📝 ' + t.content + '</span><button class="btn btn-danger btn-xs del-template" data-id="' + t.id + '">删除</button></div>').join('');
+    list.querySelectorAll('.del-template').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        await api('/templates/' + btn.dataset.id, { method: 'DELETE' });
+        loadSettingTemplates();
+      });
+    });
+  } catch (_) {}
+}
+
+$('settingsAddTemplate').addEventListener('click', async () => {
+  const content = $('settingsTemplateContent').value.trim();
+  if (!content) return toast('请输入范文内容');
+  try {
+    await api('/templates', { method: 'POST', body: { content } });
+    $('settingsTemplateContent').value = '';
+    loadSettingTemplates();
+    toast('✅ 范文已添加');
+  } catch (e) { toast('❌ 添加失败: ' + e.message); }
+});
+
+$('settingsTemplateContent').addEventListener('keydown', e => {
+  if (e.key === 'Enter') $('settingsAddTemplate').click();
+});
+
+// ─── Init ───
+loadStudents();
+loadSettings();
+</script>
+</body>
+</html>
